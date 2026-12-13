@@ -954,7 +954,11 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
   useEscapeKey(onClose)
 
   const [name, setName] = useState('')
-  const [orderType, setOrderType] = useState('mesa')
+  const [orderType, setOrderType] = useState(
+    initialTable && BUSINESS.orderTypes.some((t) => t.id === 'mesa')
+      ? 'mesa'
+      : BUSINESS.orderTypes[0]?.id || 'retirada',
+  )
   const [table, setTable] = useState(initialTable || '')
   const [address, setAddress] = useState('')
   const [payment, setPayment] = useState(BUSINESS.payments[0])
@@ -963,6 +967,9 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
   const [errorField, setErrorField] = useState('')
   const [error, setError] = useState('')
 
+  const deliveryFee = orderType === 'delivery' ? BUSINESS.deliveryFee || 0 : 0
+  const grandTotal = subtotal + deliveryFee
+
   const hasDrinkInCart = useMemo(() => cart.some((l) => l.category === 'bebidas'), [cart])
   const crossSellDrinks = useMemo(
     () => CROSS_SELL_DRINK_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean),
@@ -970,10 +977,10 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
   )
 
   const fillTest = () => {
-    setName('Cliente Teste')
-    setOrderType('mesa')
-    setTable(initialTable || '05')
-    setPayment('Pix')
+    setName('Ana (Teste)')
+    setOrderType('delivery')
+    setAddress('Rua de Santo António, 42 - Faro')
+    setPayment('MB Way')
     setError('')
     setErrorField('')
   }
@@ -992,7 +999,14 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
       ...l.details.map((d) => `   > ${d}`),
     ]),
     '--------------------------------',
-    `*Total:* ${formatBRL(subtotal)}`,
+    deliveryFee > 0 ? `*Subtotal Restaurante (Pratos):* ${formatBRL(subtotal)}` : null,
+    deliveryFee > 0
+      ? `*${BUSINESS.deliveryFeeLabel || 'Taxa de Entrega (Motorista)'}:* ${formatBRL(deliveryFee)}`
+      : null,
+    deliveryFee > 0 ? '_(Valor da entrega separado da faturação do restaurante)_' : null,
+    deliveryFee > 0
+      ? `*Total a pagar pelo cliente:* ${formatBRL(grandTotal)}`
+      : `*Total (Restaurante):* ${formatBRL(subtotal)}`,
     `*Pagamento:* ${payment}`,
     payment === 'Dinheiro' && changeFor.trim() ? `*Troco para:* ${changeFor.trim()}` : null,
     notes.trim() ? `*Obs:* ${notes.trim()}` : null,
@@ -1221,7 +1235,8 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
               />
               <p className="flex items-start gap-1.5 text-[11px] text-(--c-muted)">
                 <Info className="mt-0.5 size-3.5 shrink-0 text-(--c-gold)" aria-hidden="true" />
-                Taxa e tempo estimado de entrega confirmados no WhatsApp consoante a zona.
+                {BUSINESS.deliveryFeeNote ||
+                  'Taxa e tempo estimado de entrega confirmados no WhatsApp consoante a zona.'}
               </p>
             </div>
           ) : null}
@@ -1247,7 +1262,7 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
             {payment === 'MB Way' ? (
               <p className="mt-2 flex items-start gap-1.5 text-[11px] text-(--c-muted)">
                 <Info className="mt-0.5 size-3.5 shrink-0 text-(--c-gold)" aria-hidden="true" />
-                Chave Pix enviada pelo WhatsApp logo após a confirmação do pedido.
+                Número MB Way enviado pelo WhatsApp logo após a confirmação da encomenda.
               </p>
             ) : null}
           </div>
@@ -1256,7 +1271,7 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
             <input
               value={changeFor}
               onChange={(e) => setChangeFor(e.target.value)}
-              placeholder="Precisa de troco para quanto? (Ex.: R$ 50,00)"
+              placeholder="Precisa de troco para quanto? (Ex.: 20,00 €)"
               aria-label="Troco para quanto"
               className="h-11 w-full rounded-xl border border-(--c-border) bg-(--c-surface-2) px-3.5 text-sm focus:border-(--c-accent) focus:outline-none"
             />
@@ -1286,7 +1301,7 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
                 onClick={onClear}
                 className="text-xs text-(--c-muted) underline hover:text-(--c-text)"
               >
-                Esvaziar comanda
+                Limpar pedido
               </button>
             ) : null}
           </div>
@@ -1303,12 +1318,31 @@ function CartDrawer({ cart, subtotal, initialTable, onQuickAddDrink, onSetQty, o
             </div>
           ) : null}
 
-          <div className="mb-3 flex items-baseline justify-between">
-            <span className="text-sm text-(--c-muted)">Total</span>
-            <strong className="font-display text-2xl font-bold tabular-nums text-(--c-gold)">
-              {formatBRL(subtotal)}
-            </strong>
-          </div>
+          {deliveryFee > 0 ? (
+            <div className="mb-3 space-y-1 text-xs">
+              <div className="flex items-center justify-between text-(--c-muted)">
+                <span>Subtotal Restaurante (Pratos)</span>
+                <span className="font-semibold tabular-nums text-(--c-text)">{formatBRL(subtotal)}</span>
+              </div>
+              <div className="flex items-center justify-between text-(--c-muted)">
+                <span>Taxa de Entrega (Motorista · separado)</span>
+                <span className="font-semibold tabular-nums text-(--c-text)">{formatBRL(deliveryFee)}</span>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-(--c-border) pt-1.5">
+                <span className="text-sm font-medium text-(--c-text)">Total a pagar</span>
+                <strong className="font-display text-2xl font-bold tabular-nums text-(--c-gold)">
+                  {formatBRL(grandTotal)}
+                </strong>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-3 flex items-baseline justify-between">
+              <span className="text-sm text-(--c-muted)">Total (Recolha na loja)</span>
+              <strong className="font-display text-2xl font-bold tabular-nums text-(--c-gold)">
+                {formatBRL(subtotal)}
+              </strong>
+            </div>
+          )}
 
           <a
             href={waUrl}

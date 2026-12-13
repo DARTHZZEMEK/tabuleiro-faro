@@ -23,7 +23,14 @@ export const BUSINESS = {
   emptySearchHint: 'Experimente procurar por bacalhau, papas de milho, pastéis ou rissóis.',
   footerSubtext: 'Take-away tradicional em Faro de segunda a sexta entre as 11h e as 14h.',
   paymentSummary: 'MB Way, Multibanco, Dinheiro',
-  orderTypes: [{ id: 'retirada', label: 'Para levar' }, { id: 'delivery', label: 'Entrega' }],
+  orderTypes: [
+    { id: 'retirada', label: 'Recolha na loja' },
+    { id: 'delivery', label: 'Entrega ao domicílio' },
+  ],
+  deliveryFee: 5.0,
+  deliveryFeeLabel: 'Taxa de Entrega (Motorista independente)',
+  deliveryFeeNote:
+    'Taxa de entrega fixa de 5,00 € destinada diretamente ao motorista independente (separada da faturação do restaurante).',
   payments: ['MB Way', 'Multibanco', 'Dinheiro'],
   highlights: [
     'Pratos típicos algarvios e portugueses (400g–500g) preparados frescos para o almoço',
